@@ -4,7 +4,7 @@ variable "cluster_name" {
 
 variable "kubernetes_version" {
   type    = string
-  default = "1.34"
+  default = "1.37"
 }
 
 variable "aws_region" {
@@ -19,6 +19,11 @@ variable "environment" {
 variable "app_namespace" {
   type    = string
   default = "tech-challenge"
+}
+
+variable "node_instance_type" {
+  type    = string
+  default = "t3.small"
 }
 
 variable "subnet_ids" {
