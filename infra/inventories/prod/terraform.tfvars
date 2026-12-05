@@ -1,6 +1,6 @@
 environment               = "prod"
 cluster_name              = "eks-tech-challenge-prod"
-kubernetes_version        = "1.34"
+kubernetes_version        = "1.37"
 aws_region                = "us-east-1"
 app_namespace             = "tech-challenge"
 subnet_ids                = ["subnet-0f8545b2a7f5196a2", "subnet-0f211081d9ccab538"]

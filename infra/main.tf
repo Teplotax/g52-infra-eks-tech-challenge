@@ -341,7 +341,7 @@ resource "helm_release" "cluster_autoscaler" {
         clusterName = module.eks.cluster_name
       }
       image = {
-        tag = "v1.34.2"
+        tag = "v1.37.0"
       }
       rbac = {
         serviceAccount = {

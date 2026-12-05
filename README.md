@@ -28,7 +28,7 @@ Para economizar, os ambientes ficam desligados quando não estão em uso ([ADR-0
 ```mermaid
 flowchart TB
     subgraph vpc["VPC, 2 subnets (us-east-1)"]
-        subgraph eks["EKS eks-tech-challenge-{env}, Kubernetes 1.34"]
+        subgraph eks["EKS eks-tech-challenge-{env}, Kubernetes 1.37"]
             subgraph ng["Managed node group, t3.small, 2 a 4 nós<br/>SG g52-rds-tech-challenge-{env}-clients"]
                 subgraph ks["kube-system"]
                     lbc["aws-load-balancer-controller"]
@@ -116,7 +116,7 @@ Os recursos do New Relic só são criados se as variáveis `newrelic_license_key
 | Variável | Descrição |
 |---|---|
 | `cluster_name`, `environment` | Nome do cluster (`eks-tech-challenge-<ambiente>`) e do ambiente |
-| `kubernetes_version` | Versão do Kubernetes (`1.34`) |
+| `kubernetes_version` | Versão do Kubernetes (`1.37`) |
 | `subnet_ids` | Subnets do cluster e do node group |
 | `console_user_arn` | Usuários IAM com acesso de admin ao cluster |
 | `rds_clients_security_group_name` | SG de clientes do RDS do ambiente |
