@@ -29,7 +29,7 @@ Para economizar, os ambientes ficam desligados quando não estão em uso ([ADR-0
 flowchart TB
     subgraph vpc["VPC, 2 subnets (us-east-1)"]
         subgraph eks["EKS eks-tech-challenge-{env}, Kubernetes 1.34"]
-            subgraph ng["Managed node group, t3.small, 2 a 3 nós<br/>SG g52-rds-tech-challenge-{env}-clients"]
+            subgraph ng["Managed node group, t3.small, 2 a 4 nós<br/>SG g52-rds-tech-challenge-{env}-clients"]
                 subgraph ks["kube-system"]
                     lbc["aws-load-balancer-controller"]
                     ms["metrics-server"]
@@ -64,7 +64,7 @@ flowchart TB
 
 | Recurso | Descrição |
 |---|---|
-| `module.eks` (`terraform-aws-modules/eks/aws` v21) | Cluster EKS, managed node group `t3.small` (AL2023, min 2, máx 3) e add-ons `coredns`, `kube-proxy` e `vpc-cni`. O acesso ao console fica liberado para os usuários de `console_user_arn` |
+| `module.eks` (`terraform-aws-modules/eks/aws` v21) | Cluster EKS, managed node group `t3.small` (AL2023, min 2, máx 4, variável `node_instance_type`) e add-ons `coredns`, `kube-proxy` e `vpc-cni`. O acesso ao console fica liberado para os usuários de `console_user_arn` |
 | `aws_ecr_repository.app` | Repositório `grupo52/tech-challenge/<cluster_name>`, com scan de imagens |
 | `helm_release.aws_load_balancer_controller` + role IRSA | Cria uma NLB para cada `Service type: LoadBalancer` da app |
 | `helm_release.metrics_server` | Métricas de CPU e memória usadas pelo HPA |

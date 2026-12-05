@@ -44,12 +44,11 @@ module "eks" {
   eks_managed_node_groups = {
     default = {
       ami_type       = "AL2023_x86_64_STANDARD"
-      instance_types = ["t3.small"]
+      instance_types = [var.node_instance_type]
       vpc_security_group_ids = [data.aws_security_group.rds_clients.id]
-      # t3.small: 2 GiB RAM, ~1.3Gi free per node after kubelet reserve + daemonsets, 11 pods/node.
-      # 2 nodes fit system pods + app/mailpit (incl. the HPA's 2nd app replica).
+      # t3.small: 2 GiB e 11 pods por nó; com os 3 serviços o autoscaler sobe o 3o nó
       min_size     = 2
-      max_size     = 3
+      max_size     = 4
       desired_size = 2
     }
   }

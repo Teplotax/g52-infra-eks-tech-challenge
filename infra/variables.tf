@@ -21,6 +21,11 @@ variable "app_namespace" {
   default = "tech-challenge"
 }
 
+variable "node_instance_type" {
+  type    = string
+  default = "t3.small"
+}
+
 variable "subnet_ids" {
   type = list(string)
 }
