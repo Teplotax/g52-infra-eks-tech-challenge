@@ -27,9 +27,9 @@ Para economizar, os ambientes ficam desligados quando não estão em uso ([ADR-0
 
 ```mermaid
 flowchart TB
-    subgraph vpc["VPC · 2 subnets (us-east-1)"]
-        subgraph eks["EKS eks-tech-challenge-{env} · Kubernetes 1.34"]
-            subgraph ng["Managed node group · t3.small · 2–3 nós<br/>SG g52-rds-tech-challenge-{env}-clients"]
+    subgraph vpc["VPC, 2 subnets (us-east-1)"]
+        subgraph eks["EKS eks-tech-challenge-{env}, Kubernetes 1.37"]
+            subgraph ng["Managed node group, t3.small, 2 a 4 nós<br/>SG g52-rds-tech-challenge-{env}-clients"]
                 subgraph ks["kube-system"]
                     lbc["aws-load-balancer-controller"]
                     ms["metrics-server"]
@@ -40,7 +40,7 @@ flowchart TB
                     nri["nri-bundle<br/>(low data mode)"]
                 end
                 subgraph app["tech-challenge (repo da app)"]
-                    pods["tech-challenge-ms + mailpit<br/>HPA 1–2"]
+                    pods["tech-challenge-ms + mailpit<br/>HPA 1 a 2"]
                 end
             end
         end
@@ -50,7 +50,7 @@ flowchart TB
 
     ecr["ECR grupo52/tech-challenge/{cluster}"]
     asg["Auto Scaling Group"]
-    nrc["New Relic<br/>dashboard · monitor · alertas"]
+    nrc["New Relic<br/>dashboard, monitor, alertas"]
     apigw["API Gateway /{env}/health"]
 
     lbc -. provisiona .-> nlb
@@ -64,7 +64,7 @@ flowchart TB
 
 | Recurso | Descrição |
 |---|---|
-| `module.eks` (`terraform-aws-modules/eks/aws` v21) | Cluster EKS, managed node group `t3.small` (AL2023, min 2, máx 3) e add-ons `coredns`, `kube-proxy` e `vpc-cni`. O acesso ao console fica liberado para os usuários de `console_user_arn` |
+| `module.eks` (`terraform-aws-modules/eks/aws` v21) | Cluster EKS, managed node group `t3.small` (AL2023, min 2, máx 4, variável `node_instance_type`) e add-ons `coredns`, `kube-proxy` e `vpc-cni`. O acesso ao console fica liberado para os usuários de `console_user_arn` |
 | `aws_ecr_repository.app` | Repositório `grupo52/tech-challenge/<cluster_name>`, com scan de imagens |
 | `helm_release.aws_load_balancer_controller` + role IRSA | Cria uma NLB para cada `Service type: LoadBalancer` da app |
 | `helm_release.metrics_server` | Métricas de CPU e memória usadas pelo HPA |
@@ -116,7 +116,7 @@ Os recursos do New Relic só são criados se as variáveis `newrelic_license_key
 | Variável | Descrição |
 |---|---|
 | `cluster_name`, `environment` | Nome do cluster (`eks-tech-challenge-<ambiente>`) e do ambiente |
-| `kubernetes_version` | Versão do Kubernetes (`1.34`) |
+| `kubernetes_version` | Versão do Kubernetes (`1.37`) |
 | `subnet_ids` | Subnets do cluster e do node group |
 | `console_user_arn` | Usuários IAM com acesso de admin ao cluster |
 | `rds_clients_security_group_name` | SG de clientes do RDS do ambiente |
@@ -170,7 +170,7 @@ Os workflows não rodam na abertura de PR, só no merge. A autenticação na AWS
 
 Cada ambiente usa o GitHub Environment de mesmo nome, com a variável `AWS_ACCOUNT_ID` e os secrets `NEW_RELIC_LICENSE_KEY` e `NEW_RELIC_API_KEY`. O state fica no bucket `g52-terraform-state-dev-<account>`, na chave `<ambiente>/...`. A branch `main` é protegida: não aceita push direto, e o merge só acontece por Pull Request.
 
-**Ordem:** o RDS precisa existir antes do `apply` deste repositório, e a app sobe depois dele. No destroy a ordem é inversa: app → Lambda → EKS → RDS.
+**Ordem:** o RDS precisa existir antes do `apply` deste repositório, e a app sobe depois dele. No destroy a ordem é inversa: app, Lambda, EKS e RDS.
 
 Os três clusters usam as mesmas subnets. Os Services da app informam as subnets das NLBs pela annotation `aws-load-balancer-subnets`, então o destroy de um ambiente não afeta os outros.
 
