@@ -23,7 +23,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT count(*) AS 'OS abertas' FROM OrdemStatusAlterado WHERE appName = '${app}' AND status = 'RECEBIDA' FACET dateOf(timestamp) SINCE 7 days ago LIMIT 7"
+                "query": "SELECT count(*) AS 'OS abertas' FROM OrdemStatusAlterado WHERE appName = '${os}' AND status = 'RECEBIDA' FACET dateOf(timestamp) SINCE 7 days ago LIMIT 7"
               }
             ]
           }
@@ -45,7 +45,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT count(*) FROM OrdemStatusAlterado WHERE appName = '${app}' FACET status TIMESERIES 1 day SINCE 7 days ago"
+                "query": "SELECT count(*) FROM OrdemStatusAlterado WHERE appName = '${os}' FACET status TIMESERIES 1 day SINCE 7 days ago"
               }
             ]
           }
@@ -67,13 +67,13 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT average(segundosNoStatusAnterior) / 60 AS 'minutos' FROM OrdemStatusAlterado WHERE appName = '${app}' AND statusAnterior IN ('EM_DIAGNOSTICO', 'EM_EXECUCAO', 'FINALIZADA') FACET statusAnterior SINCE 7 days ago"
+                "query": "SELECT average(segundosNoStatusAnterior) / 60 AS 'minutos' FROM OrdemStatusAlterado WHERE appName = '${os}' AND statusAnterior IN ('EM_DIAGNOSTICO', 'EM_EXECUCAO', 'AGUARDANDO_PAGAMENTO') FACET statusAnterior SINCE 7 days ago"
               }
             ]
           }
         },
         {
-          "title": "Falhas de integração (e-mail / PDF)",
+          "title": "Falhas de integração (e-mail / Mercado Pago)",
           "layout": {
             "column": 1,
             "row": 4,
@@ -89,7 +89,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT count(*) FROM IntegracaoFalha WHERE appName = '${app}' FACET integracao, operacao TIMESERIES SINCE 1 day ago"
+                "query": "SELECT count(*) FROM IntegracaoFalha WHERE appName IN (${apps}) FACET integracao, operacao TIMESERIES SINCE 1 day ago"
               }
             ]
           }
@@ -155,7 +155,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT timestamp, integracao, operacao, osId, erro, mensagem FROM IntegracaoFalha WHERE appName = '${app}' SINCE 7 days ago LIMIT 20"
+                "query": "SELECT timestamp, appName, integracao, operacao, osId, erro FROM IntegracaoFalha WHERE appName IN (${apps}) SINCE 7 days ago LIMIT 20"
               }
             ]
           }
@@ -163,10 +163,235 @@
       ]
     },
     {
-      "name": "APIs e app",
+      "name": "Saga",
       "widgets": [
         {
-          "title": "Latência da app por rota (ms)",
+          "title": "Funil da saga",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.funnel"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT funnel(sagaId, WHERE passo = 'INICIAR_DIAGNOSTICO' AS 'Aberta', WHERE passo = 'GERAR_ORCAMENTO' AS 'Orçamento', WHERE passo = 'RESERVA' AS 'Aprovada', WHERE passo = 'LIBERACAO' AS 'Peças reservadas', WHERE passo = 'EXECUCAO' AS 'Em execução', WHERE passo = 'COBRANCA' AS 'Cobrança', WHERE passo = 'FIM' AS 'Paga') FROM SagaAvancou WHERE appName = '${os}' SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Taxa de compensação (%)",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 3,
+            "height": 2
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT filter(uniqueCount(sagaId), WHERE estado = 'COMPENSANDO' AND estadoAnterior = 'EM_ANDAMENTO') / uniqueCount(sagaId) * 100 AS 'compensadas %' FROM SagaAvancou WHERE appName = '${os}' SINCE 1 day ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Sagas com compensação falha",
+          "layout": {
+            "column": 10,
+            "row": 1,
+            "width": 3,
+            "height": 2
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT filter(uniqueCount(sagaId), WHERE estado = 'FALHA_COMPENSACAO') AS 'falhas' FROM SagaAvancou WHERE appName = '${os}' SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Compensações por motivo",
+          "layout": {
+            "column": 7,
+            "row": 3,
+            "width": 6,
+            "height": 2
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT count(*) AS 'sagas' FROM SagaAvancou WHERE appName = '${os}' AND estado = 'COMPENSANDO' AND estadoAnterior = 'EM_ANDAMENTO' FACET motivo, passoAnterior SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Tempo médio por passo (min)",
+          "layout": {
+            "column": 1,
+            "row": 5,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT sum(segundosNoPasso) / uniqueCount(sagaId) / 60 AS 'minutos' FROM SagaAvancou WHERE appName = '${os}' AND estadoAnterior = 'EM_ANDAMENTO' FACET passoAnterior SINCE 7 days ago LIMIT 12"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Mensagens com falha por tipo",
+          "layout": {
+            "column": 7,
+            "row": 5,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT count(*) AS 'falhas', max(tentativa) AS 'maior tentativa', latest(erro) AS 'último erro' FROM MensagemFalhou WHERE appName IN (${apps}) FACET appName, tipo SINCE 1 day ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Mensagens nas DLQs",
+          "layout": {
+            "column": 1,
+            "row": 8,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT max(mensagens) FROM FilaDlq WHERE appName = '${os}' FACET fila TIMESERIES SINCE 3 hours ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Pagamentos por situação",
+          "layout": {
+            "column": 7,
+            "row": 8,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.bar"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT count(*) FROM PagamentoAtualizado WHERE appName = '${billing}' FACET situacao SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Valor recebido (R$)",
+          "layout": {
+            "column": 10,
+            "row": 8,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT filter(sum(valor), WHERE situacao = 'APROVADO') AS 'aprovado', filter(sum(valor), WHERE situacao = 'ESTORNADO') AS 'estornado' FROM PagamentoAtualizado WHERE appName = '${billing}' SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Últimos passos",
+          "layout": {
+            "column": 1,
+            "row": 11,
+            "width": 12,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [
+                  ${account_id}
+                ],
+                "query": "SELECT timestamp, osId, causa, passoAnterior, passo, estado, motivo, segundosNoPasso, sagaId FROM SagaAvancou WHERE appName = '${os}' SINCE 1 day ago LIMIT 50"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "APIs e serviços",
+      "widgets": [
+        {
+          "title": "Latência por rota (ms)",
           "layout": {
             "column": 1,
             "row": 1,
@@ -182,13 +407,13 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT count(*) AS 'req', average(duration) * 1000 AS 'média ms', percentile(duration * 1000, 95) AS 'p95 ms' FROM Transaction WHERE appName = '${app}' AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota' SINCE 1 hour ago"
+                "query": "SELECT count(*) AS 'req', average(duration) * 1000 AS 'média ms', percentile(duration * 1000, 95) AS 'p95 ms' FROM Transaction WHERE appName IN (${apps}) AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota', appName SINCE 1 hour ago"
               }
             ]
           }
         },
         {
-          "title": "Latência p95 da app (ms)",
+          "title": "Latência p95 por serviço (ms)",
           "layout": {
             "column": 7,
             "row": 1,
@@ -204,13 +429,13 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT percentile(duration * 1000, 95) AS 'p95 ms', average(duration) * 1000 AS 'média ms' FROM Transaction WHERE appName = '${app}' AND request.uri NOT LIKE '/actuator%' TIMESERIES SINCE 3 hours ago"
+                "query": "SELECT percentile(duration * 1000, 95) AS 'p95 ms' FROM Transaction WHERE appName IN (${apps}) AND request.uri NOT LIKE '/actuator%' FACET appName TIMESERIES SINCE 3 hours ago"
               }
             ]
           }
         },
         {
-          "title": "Taxa de erro da app (%)",
+          "title": "Taxa de erro (%)",
           "layout": {
             "column": 1,
             "row": 4,
@@ -226,7 +451,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT percentage(count(*), WHERE error IS true) AS 'erro %' FROM Transaction WHERE appName = '${app}' SINCE 1 hour ago"
+                "query": "SELECT percentage(count(*), WHERE error IS true) AS 'erro %' FROM Transaction WHERE appName IN (${apps}) SINCE 1 hour ago"
               }
             ]
           }
@@ -248,7 +473,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT rate(count(*), 1 minute) AS 'req/min' FROM Transaction WHERE appName = '${app}' AND request.uri NOT LIKE '/actuator%' SINCE 1 hour ago"
+                "query": "SELECT rate(count(*), 1 minute) AS 'req/min' FROM Transaction WHERE appName IN (${apps}) AND request.uri NOT LIKE '/actuator%' SINCE 1 hour ago"
               }
             ]
           }
@@ -292,13 +517,13 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT percentage(count(*), WHERE http.statusCode = 200) AS 'health OK %' FROM Transaction WHERE appName = '${app}' AND request.uri LIKE '/actuator/health%' SINCE 1 hour ago"
+                "query": "SELECT percentage(count(*), WHERE http.statusCode = 200) AS 'health OK %' FROM Transaction WHERE appName IN (${apps}) AND request.uri LIKE '/actuator/health%' SINCE 1 hour ago"
               }
             ]
           }
         },
         {
-          "title": "Logs de erro da app",
+          "title": "Logs de erro",
           "layout": {
             "column": 4,
             "row": 7,
@@ -314,7 +539,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT timestamp, level, message, correlationId FROM Log WHERE entity.name = '${app}' AND level IN ('ERROR', 'WARN') SINCE 1 hour ago LIMIT 20"
+                "query": "SELECT timestamp, level, entity.name, message, osId, sagaId, correlationId FROM Log WHERE entity.name IN (${apps}) AND level IN ('ERROR', 'WARN') SINCE 1 hour ago LIMIT 20"
               }
             ]
           }
@@ -341,7 +566,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT count(*) AS 'hits', filter(count(*), WHERE http.statusCode < 400) AS 'sucesso', filter(count(*), WHERE http.statusCode >= 400 AND http.statusCode < 500) AS '4xx', filter(count(*), WHERE http.statusCode >= 500) AS '5xx', percentage(count(*), WHERE http.statusCode >= 400 AND http.statusCode < 500) AS '4xx %', percentage(count(*), WHERE http.statusCode >= 500) AS '5xx %' FROM Transaction WHERE appName = '${app}' AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota' SINCE 1 day ago LIMIT 50"
+                "query": "SELECT count(*) AS 'hits', filter(count(*), WHERE http.statusCode < 400) AS 'sucesso', filter(count(*), WHERE http.statusCode >= 400 AND http.statusCode < 500) AS '4xx', filter(count(*), WHERE http.statusCode >= 500) AS '5xx', percentage(count(*), WHERE http.statusCode >= 400 AND http.statusCode < 500) AS '4xx %', percentage(count(*), WHERE http.statusCode >= 500) AS '5xx %' FROM Transaction WHERE appName IN (${apps}) AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota', appName SINCE 1 day ago LIMIT 50"
               }
             ]
           }
@@ -363,7 +588,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT filter(count(*), WHERE http.statusCode >= 500) FROM Transaction WHERE appName = '${app}' AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota' TIMESERIES SINCE 1 day ago"
+                "query": "SELECT filter(count(*), WHERE http.statusCode >= 500) FROM Transaction WHERE appName IN (${apps}) AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota', appName TIMESERIES SINCE 1 day ago"
               }
             ]
           }
@@ -385,7 +610,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT filter(count(*), WHERE http.statusCode >= 400 AND http.statusCode < 500) FROM Transaction WHERE appName = '${app}' AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota' TIMESERIES SINCE 1 day ago"
+                "query": "SELECT filter(count(*), WHERE http.statusCode >= 400 AND http.statusCode < 500) FROM Transaction WHERE appName IN (${apps}) AND name LIKE 'WebTransaction/SpringController/%' AND request.uri NOT LIKE '/actuator%' FACET aparse(name, 'WebTransaction/SpringController/*') AS 'rota', appName TIMESERIES SINCE 1 day ago"
               }
             ]
           }
@@ -440,7 +665,7 @@
           }
         },
         {
-          "title": "CPU da app por pod (cores)",
+          "title": "CPU por pod (cores)",
           "layout": {
             "column": 1,
             "row": 4,
@@ -456,13 +681,13 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = '${cluster}' AND namespace = 'tech-challenge' AND containerName = 'app' FACET podName TIMESERIES SINCE 3 hours ago"
+                "query": "SELECT average(cpuUsedCores) FROM K8sContainerSample WHERE clusterName = '${cluster}' AND namespace IN ('os', 'billing', 'execution') AND containerName = 'app' FACET podName TIMESERIES SINCE 3 hours ago"
               }
             ]
           }
         },
         {
-          "title": "Memória da app por pod (MB)",
+          "title": "Memória por pod (MB)",
           "layout": {
             "column": 7,
             "row": 4,
@@ -478,13 +703,13 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT average(memoryWorkingSetBytes) / 1000000 FROM K8sContainerSample WHERE clusterName = '${cluster}' AND namespace = 'tech-challenge' AND containerName = 'app' FACET podName TIMESERIES SINCE 3 hours ago"
+                "query": "SELECT average(memoryWorkingSetBytes) / 1000000 FROM K8sContainerSample WHERE clusterName = '${cluster}' AND namespace IN ('os', 'billing', 'execution') AND containerName = 'app' FACET podName TIMESERIES SINCE 3 hours ago"
               }
             ]
           }
         },
         {
-          "title": "Réplicas da app (HPA)",
+          "title": "Réplicas por serviço (HPA)",
           "layout": {
             "column": 1,
             "row": 7,
@@ -500,7 +725,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT latest(podsAvailable) AS 'disponíveis', latest(podsDesired) AS 'desejados' FROM K8sDeploymentSample WHERE clusterName = '${cluster}' AND deploymentName = 'tech-challenge-ms' TIMESERIES SINCE 3 hours ago"
+                "query": "SELECT latest(podsAvailable) AS 'disponíveis', latest(podsDesired) AS 'desejados' FROM K8sDeploymentSample WHERE clusterName = '${cluster}' AND deploymentName IN ('os-service', 'billing-service', 'execution-service') FACET deploymentName TIMESERIES SINCE 3 hours ago"
               }
             ]
           }
@@ -522,7 +747,7 @@
                 "accountIds": [
                   ${account_id}
                 ],
-                "query": "SELECT latest(restartCount) AS 'restarts', latest(status) FROM K8sContainerSample WHERE clusterName = '${cluster}' AND namespace = 'tech-challenge' FACET podName, containerName SINCE 1 hour ago"
+                "query": "SELECT latest(restartCount) AS 'restarts', latest(status) FROM K8sContainerSample WHERE clusterName = '${cluster}' AND namespace IN ('os', 'billing', 'execution') FACET podName, containerName SINCE 1 hour ago"
               }
             ]
           }

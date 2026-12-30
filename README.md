@@ -137,9 +137,9 @@ Quando o ambiente também tem o secret `NEW_RELIC_API_KEY` (uma **User key**, `N
 
 | Recurso | Descrição |
 |---|---|
-| Dashboard `G52 Tech Challenge (<ambiente>)` | **Ordens de serviço** (volume diário, tempo médio por status, falhas de integração), **APIs e app** (latência, erro, throughput, healthcheck, logs de erro), **Rotas** (hits, sucesso, 4xx, 5xx e taxas por rota) e **Kubernetes** |
+| Dashboard `G52 Tech Challenge (<ambiente>)` | **Ordens de serviço** (volume diário, tempo médio por status, falhas de integração), **Saga** (funil, taxa e motivos de compensação, tempo por passo, falhas por mensagem, DLQs e pagamentos), **APIs e serviços** (latência, erro, throughput, healthcheck, logs de erro), **Rotas** (hits, sucesso, 4xx, 5xx e taxas por rota) e **Kubernetes** |
 | Monitor `g52 health (<ambiente>)` | Ping a cada 5 min no `GET /<ambiente>/health` do API Gateway. Monitores do tipo ping não contam na cota de checks sintéticos |
-| Policy `G52 Tech Challenge (<ambiente>)` | Falha no processamento de OS (5xx nas rotas de OS), falha de integração (e-mail/PDF), erros na Lambda de autenticação, latência p95 > 2 s, taxa de erro > 5% e app fora do ar |
+| Policy `G52 Tech Challenge (<ambiente>)` | Falha no processamento de OS (5xx nas rotas de OS), mensagem na DLQ, compensação da saga que falhou, taxa de compensação > 30% em uma hora, falha no webhook do Mercado Pago (4xx e 5xx), falha de integração (e-mail/Mercado Pago), erros na Lambda de autenticação, latência p95 > 2 s, taxa de erro > 5% e app fora do ar |
 | Notificação por e-mail | Só se `newrelic_alert_email` estiver preenchido. Sem e-mail, os alertas abrem *issues* no New Relic |
 
 Esses recursos são criados e destruídos junto com o ambiente. As métricas de Lambda, API Gateway e RDS chegam pela integração AWS do New Relic, cuja role fica no [`g52-infra-gateway-tech-challenge`](https://github.com/Teplotax/g52-infra-gateway-tech-challenge). Decisão registrada no [ADR-005](https://github.com/Teplotax/g52-app-tech-challenge/blob/main/docs/arquitetura/adrs/ADR-005-observabilidade.md).
